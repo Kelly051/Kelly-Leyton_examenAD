@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VuelaYa · Catálogo de Destinos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #0ea5e9;
+      --primary-dark: #0284c7;
+      --accent: #f97316;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: rgba(255, 255, 255, 0.7);
+      --glass: rgba(255, 255, 255, 0.88);
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      color: var(--text);
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 12% 18%, rgba(251, 146, 60, 0.35), transparent 38%),
+        radial-gradient(circle at 88% 12%, rgba(56, 189, 248, 0.45), transparent 42%),
+        radial-gradient(circle at 80% 85%, rgba(167, 139, 250, 0.28), transparent 45%),
+        linear-gradient(160deg, #e0f2fe 0%, #fef3c7 52%, #e0e7ff 100%);
+      background-attachment: fixed;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Fondo decorativo SVG de rutas aéreas y montañas */
+    .bg-art {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.55;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 24px 20px 48px;
+    }
+
+    /* Hero Banner */
+    .hero {
+      background: linear-gradient(125deg, #0c4a6e 0%, #0284c7 55%, #f97316 130%);
+      color: #fff;
+      border-radius: 22px;
+      padding: 26px 30px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 20px;
+      box-shadow: 0 18px 40px rgba(12, 74, 110, 0.22);
+      margin-bottom: 22px;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero-brand { display: flex; align-items: center; gap: 16px; position: relative; z-index: 1; }
+    .hero-logo {
+      width: 58px; height: 58px; border-radius: 16px;
+      background: rgba(255,255,255,0.18);
+      backdrop-filter: blur(8px);
+      display: grid; place-items: center;
+      border: 1px solid rgba(255,255,255,0.3);
+    }
+    .hero h1 { margin: 0; font-size: 1.65rem; font-weight: 800; letter-spacing: -0.02em; }
+    .hero p { margin: 4px 0 0; font-size: 0.9rem; color: rgba(255,255,255,0.88); }
+
+    .hero-right { display: flex; align-items: center; gap: 14px; position: relative; z-index: 1; }
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 9px 16px; border-radius: 999px; font-size: 0.84rem; font-weight: 700;
+      background: rgba(15, 23, 42, 0.35); backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,0.28); color: #fff;
+    }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 10px #4ade80; }
+    .dot.err { background: #f87171; box-shadow: 0 0 10px #f87171; }
+
+    /* Tarjetas de estadísticas */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+    .stat-card {
+      background: var(--glass);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px 20px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.06);
+    }
+    .stat-icon {
+      width: 48px; height: 48px; border-radius: 14px;
+      display: grid; place-items: center; flex-shrink: 0;
+    }
+    .ico-blue { background: #e0f2fe; color: #0284c7; }
+    .ico-orange { background: #ffedd5; color: #ea580c; }
+    .ico-purple { background: #ede9fe; color: #7c3aed; }
+    .stat-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 700; }
+    .stat-value { font-size: 1.5rem; font-weight: 800; color: var(--text); margin-top: 2px; }
+
+    /* Alertas */
+    .alerta {
+      padding: 15px 18px; border-radius: 14px; margin-bottom: 18px;
+      display: none; font-size: 0.92rem; line-height: 1.45;
+      backdrop-filter: blur(10px);
+    }
+    .alerta-error { background: rgba(254, 226, 226, 0.95); color: #991b1b; border: 1px solid #fca5a5; }
+    .alerta-ok { background: rgba(220, 252, 231, 0.95); color: #166534; border: 1px solid #86efac; font-weight: 600; }
+    ul.errores-joi { margin: 6px 0 0 18px; padding: 0; }
+
+    /* Tarjetas principales */
+    .card {
+      background: var(--glass);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px 26px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.07);
+      margin-bottom: 22px;
+    }
+    .card-header {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 12px; margin-bottom: 18px;
+    }
+    .card-title { margin: 0; font-size: 1.12rem; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+
+    .form-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
+    }
+    @media (max-width: 768px) { .form-grid { grid-template-columns: 1fr; } }
+    label { display: block; font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 6px; }
+    input {
+      width: 100%; padding: 10px 13px; border: 1px solid #cbd5e1;
+      border-radius: 10px; font-size: 0.9rem; font-family: inherit;
+      background: rgba(255,255,255,0.9);
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(14,165,233,0.18); }
+
+    .acciones { margin-top: 16px; display: flex; gap: 10px; }
+    button {
+      padding: 10px 18px; border: none; border-radius: 10px;
+      cursor: pointer; font-weight: 700; font-size: 0.88rem; font-family: inherit;
+      transition: transform 0.08s, box-shadow 0.15s, background 0.15s;
+    }
+    button:active { transform: scale(0.97); }
+    .btn-primary {
+      background: linear-gradient(135deg, #0284c7, #0ea5e9); color: #fff;
+      box-shadow: 0 6px 16px rgba(2, 132, 199, 0.28);
+    }
+    .btn-primary:hover { background: linear-gradient(135deg, #0369a1, #0284c7); }
+    .btn-secondary { background: #e2e8f0; color: #1e293b; }
+    .btn-secondary:hover { background: #cbd5e1; }
+    .btn-edit { background: #fef3c7; color: #92400e; padding: 6px 12px; font-size: 0.8rem; border-radius: 8px; }
+    .btn-edit:hover { background: #fde68a; }
+    .btn-del { background: #fee2e2; color: #991b1b; padding: 6px 12px; font-size: 0.8rem; border-radius: 8px; }
+    .btn-del:hover { background: #fecaca; }
+
+    .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .search-box { width: 250px; padding: 9px 13px; font-size: 0.86rem; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 13px 10px; border-bottom: 1px solid #e2e8f0; font-size: 0.9rem; }
+    th {
+      background: rgba(241, 245, 249, 0.85); color: #475569;
+      font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 800;
+    }
+    tbody tr:hover { background: rgba(224, 242, 254, 0.45); }
+    .pais-cell { display: flex; align-items: center; gap: 9px; font-weight: 700; }
+    .flag { font-size: 1.25rem; }
+    .iso-badge {
+      font-family: ui-monospace, monospace; font-weight: 700; font-size: 0.78rem;
+      background: #e0f2fe; color: #0369a1; padding: 4px 9px; border-radius: 7px;
+    }
+    .cont-badge {
+      background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa;
+      padding: 3px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 600;
+    }
+    .row-actions { display: flex; gap: 6px; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15,23,42,0.55);
+      backdrop-filter: blur(4px);
+      display: none; place-items: center; padding: 20px; z-index: 50;
+    }
+    .modal-backdrop.open { display: grid; }
+    .modal {
+      background: #fff; border-radius: 18px; max-width: 400px; width: 100%;
+      padding: 24px; box-shadow: 0 24px 48px rgba(15,23,42,0.28);
+    }
+    .modal h3 { margin: 0 0 8px; font-size: 1.1rem; }
+    .modal p { margin: 0 0 18px; color: var(--muted); font-size: 0.92rem; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
+    .btn-danger { background: #dc2626; color: #fff; }
+    .btn-danger:hover { background: #b91c1c; }
+  </style>
+</head>
+<body>
+  <!-- Ilustración vectorial de fondo -->
+  <svg class="bg-art" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+    <path d="M-40,760 C220,640 420,820 720,710 C1020,600 1240,770 1490,660 L1490,920 L-40,920 Z" fill="#bae6fd" opacity="0.55"/>
+    <path d="M-40,830 C280,740 520,870 860,780 C1140,710 1300,820 1490,760 L1490,920 L-40,920 Z" fill="#7dd3fc" opacity="0.45"/>
+    <path d="M90,210 Q380,60 690,190 T1320,120" fill="none" stroke="#0284c7" stroke-width="2.5" stroke-dasharray="9 9" opacity="0.35"/>
+    <circle cx="1320" cy="120" r="7" fill="#f97316" opacity="0.65"/>
+    <circle cx="90" cy="210" r="7" fill="#0284c7" opacity="0.65"/>
+    <g transform="translate(675,168) rotate(-12)" fill="#0284c7" opacity="0.45">
+      <path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/>
+    </g>
+  </svg>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-brand">
+        <div class="hero-logo">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+          </svg>
+        </div>
+        <div>
+          <h1>VuelaYa · Agencia de Viajes</h1>
+          <p>Catálogo internacional de destinos para asesores</p>
+        </div>
+      </div>
+      <div class="hero-right">
+        <div id="estadoSalud" class="status-pill">
+          <span id="statusDot" class="dot"></span>
+          <span id="statusText">Verificando conexión...</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="stats">
+      <div class="stat-card">
+        <div class="stat-icon ico-blue">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        </div>
+        <div>
+          <div class="stat-label">Destinos activos</div>
+          <div class="stat-value" id="statTotal">0</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon ico-orange">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>
+        </div>
+        <div>
+          <div class="stat-label">Continentes</div>
+          <div class="stat-value" id="statContinentes">0</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon ico-purple">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>
+        </div>
+        <div>
+          <div class="stat-label">Servicio API</div>
+          <div class="stat-value" style="font-size:1.05rem; color:#0284c7;">localhost:3000</div>
+        </div>
+      </div>
+    </section>
+
+    <div id="alertaError" class="alerta alerta-error"></div>
+    <div id="alertaOk" class="alerta alerta-ok"></div>
+
+    <section class="card">
+      <div class="card-header">
+        <h2 id="tituloForm" class="card-title">✈️ Registrar nuevo destino</h2>
+      </div>
+      <form id="formPais">
+        <input type="hidden" id="paisId" />
+        <div class="form-grid">
+          <div><label>Nombre del país</label><input id="nombre" placeholder="Ej. Italia" /></div>
+          <div><label>Código ISO</label><input id="codigo_iso" placeholder="Ej. ITA" maxlength="3" /></div>
+          <div><label>Capital</label><input id="capital" placeholder="Ej. Roma" /></div>
+          <div><label>Continente</label><input id="continente" placeholder="Ej. Europa" /></div>
+          <div><label>Moneda</label><input id="moneda" placeholder="Ej. Euro" /></div>
+          <div><label>Idioma oficial</label><input id="idioma" placeholder="Ej. Italiano" /></div>
+        </div>
+        <div class="acciones">
+          <button type="submit" class="btn-primary">Guardar destino</button>
+          <button type="button" id="btnCancelar" class="btn-secondary" style="display:none;">Cancelar edición</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">🗺️ Catálogo de países disponibles</h2>
+        <div class="toolbar">
+          <input id="buscador" class="search-box" placeholder="Buscar país, capital o ISO..." />
+          <button type="button" class="btn-secondary" onclick="cargarTodo()">Actualizar</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th><th>País</th><th>ISO</th><th>Capital</th><th>Continente</th><th>Moneda</th><th>Idioma</th><th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tablaPaises"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div id="modalEliminar" class="modal-backdrop">
+    <div class="modal">
+      <h3>Confirmar eliminación</h3>
+      <p id="textoModal">¿Seguro que deseas eliminar este país?</p>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" onclick="cerrarModal()">Cancelar</button>
+        <button type="button" class="btn-danger" id="btnConfirmarEliminar">Sí, eliminar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API = 'http://localhost:3000/api';
+    const alertaError = document.getElementById('alertaError');
+    const alertaOk = document.getElementById('alertaOk');
+    const statusDot = document.getElementById('statusDot');
+    const statusText = document.getElementById('statusText');
+    const tablaPaises = document.getElementById('tablaPaises');
+    const buscador = document.getElementById('buscador');
+
+    const BANDERAS = {
+      ECU: '🇪🇨', COL: '🇨🇴', PER: '🇵🇪', ESP: '🇪🇸', MEX: '🇲🇽',
+      ARG: '🇦🇷', CHL: '🇨🇱', BRA: '🇧🇷', USA: '🇺🇸', JPN: '🇯🇵',
+      ITA: '🇮🇹', FRA: '🇫🇷', DEU: '🇩🇪', CAN: '🇨🇦', GBR: '🇬🇧'
+    };
+
+    let listaPaises = [];
+    let idAEliminar = null;
+
+    function mostrarError(mensaje, detalles = []) {
+      alertaOk.style.display = 'none';
+      let html = `<strong>Aviso del sistema:</strong> ${mensaje}`;
+      if (detalles.length > 0) {
+        html += `<ul class="errores-joi">${detalles.map(d => `<li>${d}</li>`).join('')}</ul>`;
+      }
+      alertaError.innerHTML = html;
+      alertaError.style.display = 'block';
+    }
+
+    function mostrarOk(mensaje) {
+      alertaError.style.display = 'none';
+      alertaOk.textContent = mensaje;
+      alertaOk.style.display = 'block';
+    }
+
+    function limpiarAlertas() {
+      alertaError.style.display = 'none';
+      alertaOk.style.display = 'none';
+    }
+
+    async function verificarSalud() {
+      try {
+        const res = await fetch(`${API}/salud`);
+        const data = await res.json();
+        if (res.ok) {
+          statusDot.className = 'dot';
+          statusText.textContent = 'Backend y MySQL conectados';
+        } else {
+          statusDot.className = 'dot err';
+          statusText.textContent = `MySQL desconectado (${res.status})`;
+          mostrarError(data.error || 'La base de datos no responde');
+        }
+      } catch {
+        statusDot.className = 'dot err';
+        statusText.textContent = 'Backend no disponible';
+        mostrarError('No se puede conectar con el backend en http://localhost:3000');
+      }
+    }
+
+    function renderTabla(paises) {
+      if (paises.length === 0) {
+        tablaPaises.innerHTML = `<tr><td colspan="8" style="text-align:center; color:#64748b; padding:24px;">No hay países para mostrar.</td></tr>`;
+        return;
+      }
+      tablaPaises.innerHTML = paises.map(p => `
+        <tr>
+          <td>#${p.id}</td>
+          <td><div class="pais-cell"><span class="flag">${BANDERAS[p.codigo_iso] || '🏳️'}</span><span>${p.nombre}</span></div></td>
+          <td><span class="iso-badge">${p.codigo_iso}</span></td>
+          <td>${p.capital}</td>
+          <td><span class="cont-badge">${p.continente}</span></td>
+          <td>${p.moneda}</td>
+          <td>${p.idioma}</td>
+          <td>
+            <div class="row-actions">
+              <button class="btn-edit" onclick='editarPais(${JSON.stringify(p)})'>Editar</button>
+              <button class="btn-del" onclick='abrirModal(${p.id}, ${JSON.stringify(p.nombre)})'>Eliminar</button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    async function cargarPaises() {
+      try {
+        const res = await fetch(`${API}/pais`);
+        const data = await res.json();
+        if (!res.ok) {
+          mostrarError(data.error || 'Error al obtener países', data.detalles || []);
+          return;
+        }
+        listaPaises = data;
+        document.getElementById('statTotal').textContent = data.length;
+        document.getElementById('statContinentes').textContent = new Set(data.map(p => p.continente)).size;
+        filtrarTabla();
+      } catch {
+        mostrarError('El backend no está disponible. Verifica que el contenedor esté encendido.');
+      }
+    }
+
+    function filtrarTabla() {
+      const q = buscador.value.trim().toLowerCase();
+      if (!q) return renderTabla(listaPaises);
+      const filtrados = listaPaises.filter(p =>
+        p.nombre.toLowerCase().includes(q) ||
+        p.capital.toLowerCase().includes(q) ||
+        p.codigo_iso.toLowerCase().includes(q) ||
+        p.continente.toLowerCase().includes(q)
+      );
+      renderTabla(filtrados);
+    }
+
+    buscador.addEventListener('input', filtrarTabla);
+
+    async function cargarTodo() {
+      limpiarAlertas();
+      await verificarSalud();
+      await cargarPaises();
+    }
+
+    function editarPais(p) {
+      limpiarAlertas();
+      document.getElementById('paisId').value = p.id;
+      document.getElementById('nombre').value = p.nombre;
+      document.getElementById('codigo_iso').value = p.codigo_iso;
+      document.getElementById('capital').value = p.capital;
+      document.getElementById('continente').value = p.continente;
+      document.getElementById('moneda').value = p.moneda;
+      document.getElementById('idioma').value = p.idioma;
+      document.getElementById('tituloForm').textContent = `✏️ Editando destino #${p.id} (${p.nombre})`;
+      document.getElementById('btnCancelar').style.display = 'inline-block';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function resetForm() {
+      document.getElementById('formPais').reset();
+      document.getElementById('paisId').value = '';
+      document.getElementById('tituloForm').textContent = '✈️ Registrar nuevo destino';
+      document.getElementById('btnCancelar').style.display = 'none';
+    }
+
+    document.getElementById('btnCancelar').addEventListener('click', resetForm);
+
+    document.getElementById('formPais').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      limpiarAlertas();
+      const id = document.getElementById('paisId').value;
+      const payload = {
+        nombre: document.getElementById('nombre').value,
+        codigo_iso: document.getElementById('codigo_iso').value,
+        capital: document.getElementById('capital').value,
+        continente: document.getElementById('continente').value,
+        moneda: document.getElementById('moneda').value,
+        idioma: document.getElementById('idioma').value
+      };
+
+      try {
+        const url = id ? `${API}/pais/${id}` : `${API}/pais`;
+        const method = id ? 'PUT' : 'POST';
+        const res = await fetch(url, {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          mostrarError(data.error || 'No se pudo guardar', data.detalles || []);
+          return;
+        }
+        mostrarOk(id ? 'Destino actualizado correctamente.' : 'Destino agregado al catálogo.');
+        resetForm();
+        await cargarPaises();
+      } catch {
+        mostrarError('No se pudo conectar con el backend.');
+      }
+    });
+
+    function abrirModal(id, nombre) {
+      idAEliminar = id;
+      document.getElementById('textoModal').textContent = `¿Seguro que deseas eliminar a "${nombre}" del catálogo?`;
+      document.getElementById('modalEliminar').classList.add('open');
+    }
+
+    function cerrarModal() {
+      idAEliminar = null;
+      document.getElementById('modalEliminar').classList.remove('open');
+    }
+
+    document.getElementById('btnConfirmarEliminar').addEventListener('click', async () => {
+      if (!idAEliminar) return;
+      const id = idAEliminar;
+      cerrarModal();
+      limpiarAlertas();
+      try {
+        const res = await fetch(`${API}/pais/${id}`, { method: 'DELETE' });
+        const data = await res.json();
+        if (!res.ok) {
+          mostrarError(data.error || 'No se pudo eliminar');
+          return;
+        }
+        mostrarOk('Destino eliminado del catálogo.');
+        await cargarPaises();
+      } catch {
+        mostrarError('No se pudo conectar con el backend.');
+      }
+    });
+
+    cargarTodo();
+  </script>
+</body>
+</html>

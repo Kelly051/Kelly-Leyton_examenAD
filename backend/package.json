@@ -1,0 +1,16 @@
+{
+  "name": "paises-backend",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "joi": "^17.13.3",
+    "knex": "^3.1.0",
+    "mysql2": "^3.11.0"
+  }
+}
